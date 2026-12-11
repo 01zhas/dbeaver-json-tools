@@ -16,9 +16,9 @@ public enum SqlDialect {
             case POSTGRES:
                 return postgres(column, path, scalar);
             case MYSQL:
-                return (scalar ? column + "->>" : column + "->") + "'" + escape(path.toJsonPath()) + "'";
+                return (scalar ? column + "->>" : column + "->") + "'" + escape(path.toDbPath()) + "'";
             case SQLITE:
-                return "json_extract(" + column + ", '" + escape(path.toJsonPath()) + "')";
+                return "json_extract(" + column + ", '" + escape(path.toDbPath()) + "')";
             default:
                 return snowflake(column, path);
         }

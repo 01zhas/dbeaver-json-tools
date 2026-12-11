@@ -53,6 +53,21 @@ public final class JsonPath {
         return sb.toString();
     }
 
+    /** Path in the form MySQL and SQLite accept: {@code $.a."b c"[0]}. */
+    public String toDbPath() {
+        StringBuilder sb = new StringBuilder("$");
+        for (Object s : segments) {
+            if (s instanceof Integer) {
+                sb.append('[').append(s).append(']');
+            } else if (PLAIN.matcher((String) s).matches()) {
+                sb.append('.').append(s);
+            } else {
+                sb.append(".\"").append(((String) s).replace("\\", "\\\\").replace("\"", "\\\"")).append('"');
+            }
+        }
+        return sb.toString();
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof JsonPath && ((JsonPath) o).segments.equals(segments);

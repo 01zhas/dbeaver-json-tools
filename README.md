@@ -7,6 +7,8 @@ Status: planning and core library. No DBeaver UI yet.
 - `JsonPath`: path to a node, rendered as JSONPath (`$.a['b c'][0]`).
 - `SqlDialect`: SQL expression for a node (PostgreSQL, MySQL, SQLite, Snowflake).
 - `JsonTree`: parse (size limit, escaped JSON unwrapped), search by key or value with ancestors to expand, pretty print, flat view.
+- `JsonQuery`: JSONPath subset (`$..price`, `[*]`, `[0]`, `['key']`).
+- `SqlSnippets`: `WHERE` filter and `AS` column from a node.
 
 ## Next
 1. Result-set panel (`org.jkiss.dbeaver.resultset.panel`) with a lazy `TreeViewer`, parsing off the UI thread.
