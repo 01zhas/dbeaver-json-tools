@@ -4,6 +4,24 @@ package dev.jsontools;
 public enum SqlDialect {
     POSTGRES, MYSQL, SQLITE, SNOWFLAKE;
 
+    /** Maps a DBeaver SQL dialect name ("PostgreSQL", "MySQL", ...) to a dialect, or null if not supported. */
+    public static SqlDialect fromName(String name) {
+        if (name == null) {
+            return null;
+        }
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("postgres") || n.contains("greenplum")) {
+            return POSTGRES;
+        }
+        if (n.contains("mysql") || n.contains("mariadb")) {
+            return MYSQL;
+        }
+        if (n.contains("sqlite")) {
+            return SQLITE;
+        }
+        return n.contains("snowflake") ? SNOWFLAKE : null;
+    }
+
     /**
      * @param column column expression, already quoted by the caller
      * @param scalar true for string/number/boolean nodes (extract as text), false for objects and arrays

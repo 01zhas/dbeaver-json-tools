@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension point="org.jkiss.dbeaver.resultset.panel">
+      <panel
+            id="dev.jsontools.panel"
+            label="JSON Tree"
+            description="Tree, search and copy path of a JSON cell"
+            icon="icons/json.png"
+            default="false"
+            class="dev.jsontools.ui.JsonPanel"/>
+   </extension>
+</plugin>

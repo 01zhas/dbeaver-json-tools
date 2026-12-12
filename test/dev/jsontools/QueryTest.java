@@ -46,4 +46,12 @@ public class QueryTest {
         assertEquals("c->>'$.\"o''k\"' = 'it''s'", SqlSnippets.where(SqlDialect.MYSQL, "c", s));
         assertEquals("c->>'o''k' = 'it''s'", SqlSnippets.where(SqlDialect.POSTGRES, "c", s));
     }
+
+    @Test
+    public void dialectByName() {
+        assertEquals(SqlDialect.POSTGRES, SqlDialect.fromName("PostgreSQL"));
+        assertEquals(SqlDialect.MYSQL, SqlDialect.fromName("MariaDB"));
+        assertEquals(null, SqlDialect.fromName("Oracle"));
+        assertEquals(null, SqlDialect.fromName(null));
+    }
 }

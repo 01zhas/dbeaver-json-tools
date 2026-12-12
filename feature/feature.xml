@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature id="dev.jsontools.feature" label="JSON Tools for DBeaver" version="0.1.0.qualifier" provider-name="01zhas">
+   <description>Tree, search and copy path of JSON values in the result set panel, with ready SQL expressions per database.</description>
+   <copyright>Copyright (c) 2026 the JSON Tools contributors</copyright>
+   <license>Apache License 2.0. See the LICENSE file of the project.</license>
+   <plugin id="dev.jsontools.dbeaver" version="0.0.0"/>
+</feature>
