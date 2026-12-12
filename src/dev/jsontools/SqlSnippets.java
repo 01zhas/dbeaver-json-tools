@@ -14,6 +14,12 @@ public final class SqlSnippets {
         if (n.type == JsonTree.Type.NULL) {
             return expr + " IS NULL";
         }
+        if (d == SqlDialect.SQLITE && n.type == JsonTree.Type.NUMBER) {
+            return expr + " = " + n.value; // json_extract returns a number; a number never equals the text '5'
+        }
+        if (d == SqlDialect.SQLITE && n.type == JsonTree.Type.BOOLEAN) {
+            return expr + " = " + ("true".equals(n.value) ? 1 : 0); // json_extract returns 1/0, not 'true'
+        }
         return expr + " = '" + n.value.replace("'", "''") + "'";
     }
 

@@ -18,6 +18,15 @@ public class QueryTest {
     }
 
     @Test
+    public void sqliteFiltersOnNumbersAndBooleansCompareAsValues() {
+        JsonTree t = JsonTree.parse("{\"a\":5,\"b\":true,\"c\":false}");
+        assertEquals("json_extract(j, '$.a') = 5", SqlSnippets.where(SqlDialect.SQLITE, "j", t.root().children.get(0)));
+        assertEquals("json_extract(j, '$.b') = 1", SqlSnippets.where(SqlDialect.SQLITE, "j", t.root().children.get(1)));
+        assertEquals("json_extract(j, '$.c') = 0", SqlSnippets.where(SqlDialect.SQLITE, "j", t.root().children.get(2)));
+        assertEquals("j->>'$.a' = '5'", SqlSnippets.where(SqlDialect.MYSQL, "j", t.root().children.get(0)));
+    }
+
+    @Test
     public void copiedPathOfKeyWithBracketFindsTheNodeAgain() {
         JsonTree t = JsonTree.parse("{\"a]b\":1,\"c\":2}");
         String path = t.root().children.get(0).path.toJsonPath();
