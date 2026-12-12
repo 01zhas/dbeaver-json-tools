@@ -40,7 +40,7 @@ public final class JsonQuery {
                 i = end[0];
                 cur = children(cur, key);
             } else if (c == '[') {
-                int close = p.indexOf(']', i);
+                int close = closeBracket(p, i);
                 if (close < 0) {
                     throw new IllegalArgumentException("missing ]");
                 }
@@ -70,6 +70,24 @@ public final class JsonQuery {
             }
         }
         return cur;
+    }
+
+    /** Index of the ] that closes the [ at {@code open}; a ] inside a quoted key does not count. */
+    private static int closeBracket(String p, int open) {
+        int j = open + 1;
+        while (j < p.length() && p.charAt(j) == ' ') {
+            j++;
+        }
+        if (j < p.length() && p.charAt(j) == '\'') {
+            for (j++; j < p.length(); j++) {
+                if (p.charAt(j) == '\\') {
+                    j++;
+                } else if (p.charAt(j) == '\'') {
+                    break;
+                }
+            }
+        }
+        return p.indexOf(']', Math.min(j, p.length()));
     }
 
     private static String name(String p, int[] pos) {

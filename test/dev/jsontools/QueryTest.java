@@ -18,6 +18,14 @@ public class QueryTest {
     }
 
     @Test
+    public void copiedPathOfKeyWithBracketFindsTheNodeAgain() {
+        JsonTree t = JsonTree.parse("{\"a]b\":1,\"c\":2}");
+        String path = t.root().children.get(0).path.toJsonPath();
+        assertEquals("$['a]b']", path);
+        assertEquals(path, paths(JsonQuery.select(t, path)));
+    }
+
+    @Test
     public void basics() {
         assertEquals("$.items[0].id", paths(JsonQuery.select(T, "$.items[0].id")));
         assertEquals("$.items[0].id $.items[1].id", paths(JsonQuery.select(T, "$.items[*].id")));
