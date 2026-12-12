@@ -204,7 +204,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
                             return;
                         }
                         tree = result;
-                        viewer.setInput(result == null ? null : result.root());
+                        viewer.setInput(result == null ? null : new JsonTree.Node[] {result.root()});
                         if (result != null) {
                             viewer.expandToLevel(2);
                             status.setText("");
@@ -223,7 +223,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
     private static final class Content implements ITreeContentProvider {
         @Override
         public Object[] getElements(Object input) {
-            return input == null ? new Object[0] : new Object[] {input};
+            return input instanceof Object[] ? (Object[]) input : new Object[0];
         }
 
         @Override
