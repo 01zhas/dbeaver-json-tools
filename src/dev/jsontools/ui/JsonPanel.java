@@ -162,6 +162,12 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         if (root == null || root.isDisposed() || !active) {
             return;
         }
+        if (!org.eclipse.core.runtime.preferences.InstanceScope.INSTANCE.getNode("dev.jsontools.dbeaver").getBoolean("enabled", true)) {
+            tree = null;
+            viewer.setInput(null);
+            status.setText("JSON Tools is switched off in Preferences > Platypus");
+            return;
+        }
         String text = null;
         try {
             IResultSetSelection sel = controller.getSelection();
