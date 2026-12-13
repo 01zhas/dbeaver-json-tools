@@ -72,6 +72,9 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         viewer.setLabelProvider(new LabelProvider() {
             @Override
             public String getText(Object o) {
+                if (o instanceof Chunk c) {
+                    return "[" + c.from() + " \u2026 " + (c.to() - 1) + "]";
+                }
                 JsonTree.Node n = (JsonTree.Node) o;
                 String name = n.path.isRoot() ? "$" : n.label;
                 switch (n.type) {
@@ -122,7 +125,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
 
     private JsonTree.Node selected() {
         Object o = viewer.getStructuredSelection().getFirstElement();
-        return (JsonTree.Node) o;
+        return o instanceof JsonTree.Node n ? n : null;
     }
 
     private void updateStatus() {
@@ -141,7 +144,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             status.setText("No matches");
             return;
         }
-        Set<dev.jsontools.JsonPath> open = JsonTree.ancestorsOf(hits);
+        Set<dev.jsontools.JsonPath> open = JsonTree.ancestorsOf(hits.subList(0, Math.min(hits.size(), 100))); // expanding every hit's path would build every row
         expand(tree.root(), open);
         viewer.setSelection(new StructuredSelection(hits.get(0)), true);
         status.setText(hits.size() + " match(es)");
@@ -206,7 +209,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
                         tree = result;
                         viewer.setInput(result == null ? null : new JsonTree.Node[] {result.root()});
                         if (result != null) {
-                            viewer.expandToLevel(2);
+                            viewer.expandToLevel(result.root().children.size() > CHUNK ? 1 : 2);
                             status.setText("");
                         } else {
                             status.setText("Not JSON: " + message);
@@ -220,7 +223,16 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         job.schedule();
     }
 
-    private static final class Content implements ITreeContentProvider {
+    /** Containers with more children than this are shown in groups: an SWT tree builds every row it shows (60000 rows took 23 s). */
+    static final int CHUNK = 500;
+
+    /** A range of the children of a big object or array. */
+    record Chunk(JsonTree.Node parent, int from, int to) {
+    }
+
+    static final class Content implements ITreeContentProvider {
+        private JsonTree.Node root;
+
         @Override
         public Object[] getElements(Object input) {
             return input instanceof Object[] ? (Object[]) input : new Object[0];
@@ -228,21 +240,62 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
 
         @Override
         public Object[] getChildren(Object p) {
-            return ((JsonTree.Node) p).children.toArray();
+            if (p instanceof Chunk c) {
+                return c.parent().children.subList(c.from(), c.to()).toArray();
+            }
+            JsonTree.Node n = (JsonTree.Node) p;
+            if (n.children.size() <= CHUNK) {
+                return n.children.toArray();
+            }
+            List<Chunk> chunks = new java.util.ArrayList<>();
+            for (int i = 0; i < n.children.size(); i += CHUNK) {
+                chunks.add(new Chunk(n, i, Math.min(i + CHUNK, n.children.size())));
+            }
+            return chunks.toArray();
         }
 
         @Override
         public Object getParent(Object e) {
+            if (e instanceof Chunk c) {
+                return c.parent();
+            }
+            JsonTree.Node n = (JsonTree.Node) e;
+            if (root == null || n.path.isRoot()) {
+                return null;
+            }
+            JsonTree.Node parent = root;
+            List<Object> segs = n.path.segments();
+            for (int i = 0; i < segs.size() - 1 && parent != null; i++) {
+                parent = child(parent, segs.get(i));
+            }
+            if (parent == null || parent.children.size() <= CHUNK) {
+                return parent;
+            }
+            int at = parent.children.indexOf(n);
+            int from = at / CHUNK * CHUNK;
+            return new Chunk(parent, from, Math.min(from + CHUNK, parent.children.size()));
+        }
+
+        private static JsonTree.Node child(JsonTree.Node p, Object segment) {
+            if (segment instanceof Integer i) {
+                return i < p.children.size() ? p.children.get(i) : null;
+            }
+            for (JsonTree.Node c : p.children) {
+                if (c.label.equals(segment)) {
+                    return c;
+                }
+            }
             return null;
         }
 
         @Override
         public boolean hasChildren(Object e) {
-            return !((JsonTree.Node) e).children.isEmpty();
+            return e instanceof Chunk || !((JsonTree.Node) e).children.isEmpty();
         }
 
         @Override
         public void inputChanged(Viewer v, Object o, Object n) {
+            root = n instanceof Object[] a && a.length > 0 ? (JsonTree.Node) a[0] : null;
         }
     }
 
