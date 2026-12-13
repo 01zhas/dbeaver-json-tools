@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: publish-site
@@ -52,3 +53,9 @@ jobs:
           git add -A
           git commit --quiet -m "Update site from ${GITHUB_SHA::7}" || { echo "nothing to publish"; exit 0; }
           git push --quiet origin gh-pages
+      - name: Ask GitHub Pages to rebuild
+        # A push made with GITHUB_TOKEN does not trigger the branch-based Pages build, so request it explicitly.
+        # Needs Pages enabled with source "Deploy from a branch: gh-pages"; before that the call fails and is only reported.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent || echo "::warning::Pages not enabled yet (Settings > Pages > gh-pages)"
