@@ -168,6 +168,18 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         status.setText("Copied: " + (s.length() > 120 ? s.substring(0, 120) + "..." : s));
     }
 
+    /** Short explanation and the next step; the parser's own wording stays in the tooltip. */
+    static String friendly(String parserMessage) {
+        String m = parserMessage == null ? "" : parserMessage;
+        if (m.equals("empty")) {
+            return "The cell is empty";
+        }
+        if (m.startsWith("too large")) {
+            return "Too large to show";
+        }
+        return "The cell is not valid JSON";
+    }
+
     private JsonTree.Node selected() {
         Object o = viewer.getStructuredSelection().getFirstElement();
         return o instanceof JsonTree.Node n ? n : null;
@@ -214,6 +226,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             return;
         }
         String text = null;
+        String none = "Select a JSON cell";
         try {
             IResultSetSelection sel = controller.getSelection();
             List<DBDAttributeBinding> attrs = sel == null ? List.of() : sel.getSelectedAttributes().stream().toList();
@@ -221,6 +234,9 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             if (!attrs.isEmpty() && row != null) {
                 DBDAttributeBinding b = attrs.get(0);
                 Object v = controller.getModel().getCellValue(b, row);
+                if (v == null) {
+                    none = "The cell is NULL";
+                }
                 text = v == null ? null : b.getValueHandler().getValueDisplayString(b, v, DBDDisplayFormat.NATIVE);
                 DBCExecutionContext ctx = controller.getExecutionContext();
                 DBPDataSource ds = ctx == null ? null : ctx.getDataSource();
@@ -238,7 +254,8 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         if (json == null) {
             tree = null; // a stale tree would let Find select nodes that are no longer shown
             viewer.setInput(null);
-            status.setText("Select a JSON cell");
+            status.setText(none);
+            status.setToolTipText(null);
             return;
         }
         job = new Job("Parse JSON") {
@@ -263,8 +280,10 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
                         if (result != null) {
                             viewer.expandToLevel(result.root().children.size() > CHUNK ? 1 : 2);
                             status.setText("");
+                            status.setToolTipText(null);
                         } else {
-                            status.setText("Not JSON: " + message);
+                            status.setText(friendly(message));
+                            status.setToolTipText(message);
                         }
                     });
                 }
