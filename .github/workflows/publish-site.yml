@@ -26,8 +26,8 @@ jobs:
       - name: Test and package
         run: |
           export JUNIT_DIR="$(bash tools/fetch-junit.sh)"
-          ./build.sh test
-          ./build.sh package
+          bash build.sh test
+          bash build.sh package
       - name: Check the package installs
         run: python3 tools/p2-smoke.py build/json-tools-*.zip
       - name: Push update/ to gh-pages
