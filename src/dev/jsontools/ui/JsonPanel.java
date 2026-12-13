@@ -185,6 +185,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             job.cancel();
         }
         if (json == null) {
+            tree = null; // a stale tree would let Find select nodes that are no longer shown
             viewer.setInput(null);
             status.setText("Select a JSON cell");
             return;
