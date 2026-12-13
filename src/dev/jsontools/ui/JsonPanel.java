@@ -19,7 +19,11 @@ import org.eclipse.swt.dnd.TextTransfer;
 import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
-import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.graphics.Rectangle;
+import org.eclipse.swt.widgets.Menu;
+import org.eclipse.swt.widgets.MenuItem;
+import org.eclipse.swt.widgets.ToolBar;
+import org.eclipse.swt.widgets.ToolItem;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
@@ -57,17 +61,23 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
     public Control createContents(IResultSetPresentation presentation, Composite parent) {
         controller = presentation.getController();
         root = new Composite(parent, SWT.NONE);
-        root.setLayout(new GridLayout(5, false));
+        GridLayout layout = new GridLayout(2, false);
+        layout.marginWidth = 4;
+        layout.marginHeight = 4;
+        root.setLayout(layout);
         filter = new Text(root, SWT.SEARCH | SWT.ICON_SEARCH | SWT.CANCEL);
         filter.setMessage("Find key or value, Enter");
         filter.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         filter.addListener(SWT.DefaultSelection, e -> find());
-        button("Copy path", () -> copy(n -> n.path.toJsonPath()));
-        button("Copy SQL", () -> copy(n -> dialect == null ? null : SqlDialect_extract(n)));
-        button("Copy WHERE", () -> copy(n -> dialect == null || !n.isScalar() ? null : SqlSnippets.where(dialect, column, n)));
-        button("Copy value", () -> copy(n -> n.isScalar() ? n.value : tree.pretty(n)));
+        copyBar();
         viewer = new TreeViewer(root, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE);
-        viewer.getControl().setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 5, 1));
+        viewer.getControl().setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));
+        viewer.getControl().setMenu(copyMenu(viewer.getControl()));
+        viewer.getControl().addListener(SWT.KeyDown, e -> {
+            if (e.keyCode == 'c' && (e.stateMask & SWT.MOD1) != 0) {
+                copy(n -> n.isScalar() ? n.value : tree.pretty(n));
+            }
+        });
         viewer.setContentProvider(new Content());
         viewer.setLabelProvider(new LabelProvider() {
             @Override
@@ -87,7 +97,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         });
         viewer.addSelectionChangedListener(e -> updateStatus());
         status = new Label(root, SWT.NONE);
-        status.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 5, 1));
+        status.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
         controller.addListener(this);
         root.addListener(SWT.Dispose, e -> controller.removeListener(this));
         reload();
@@ -98,10 +108,44 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         return dialect.extract(column, n.path, n.isScalar());
     }
 
-    private void button(String text, Runnable r) {
-        Button b = new Button(root, SWT.PUSH);
-        b.setText(text);
-        b.addListener(SWT.Selection, e -> r.run());
+    /** One main action (copy the path of the selected node) and a drop-down with the other copy forms. */
+    private void copyBar() {
+        ToolBar bar = new ToolBar(root, SWT.FLAT);
+        ToolItem item = new ToolItem(bar, SWT.DROP_DOWN);
+        item.setText("Copy path");
+        item.setToolTipText("Copy the path of the selected node (arrow: more forms)");
+        Menu menu = copyMenu(bar);
+        item.addListener(SWT.Selection, e -> {
+            if (e.detail == SWT.ARROW) {
+                Rectangle r = item.getBounds();
+                menu.setLocation(bar.toDisplay(r.x, r.y + r.height));
+                menu.setVisible(true);
+            } else {
+                copy(n -> n.path.toJsonPath());
+            }
+        });
+    }
+
+    private Menu copyMenu(Control parent) {
+        Menu m = new Menu(parent);
+        menuItem(m, "Copy Path", () -> copy(n -> n.path.toJsonPath()));
+        menuItem(m, "Copy Value", () -> copy(n -> n.isScalar() ? n.value : tree.pretty(n)));
+        new MenuItem(m, SWT.SEPARATOR);
+        MenuItem sql = menuItem(m, "Copy as SQL Expression", () -> copy(n -> dialect == null ? null : SqlDialect_extract(n)));
+        MenuItem where = menuItem(m, "Copy as WHERE Filter", () -> copy(n -> dialect == null || !n.isScalar() ? null : SqlSnippets.where(dialect, column, n)));
+        m.addListener(SWT.Show, e -> {
+            JsonTree.Node n = selected();
+            sql.setEnabled(n != null && dialect != null);
+            where.setEnabled(n != null && dialect != null && n.isScalar());
+        });
+        return m;
+    }
+
+    private static MenuItem menuItem(Menu m, String text, Runnable r) {
+        MenuItem mi = new MenuItem(m, SWT.PUSH);
+        mi.setText(text);
+        mi.addListener(SWT.Selection, e -> r.run());
+        return mi;
     }
 
     private void copy(java.util.function.Function<JsonTree.Node, String> f) {
