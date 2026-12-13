@@ -115,6 +115,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         item.setText("Copy path");
         item.setToolTipText("Copy the path of the selected node (arrow: more forms)");
         Menu menu = copyMenu(bar);
+        bar.addListener(SWT.Dispose, e -> menu.dispose()); // a Menu(Control) hangs off the shell, not the toolbar
         item.addListener(SWT.Selection, e -> {
             if (e.detail == SWT.ARROW) {
                 Rectangle r = item.getBounds();
