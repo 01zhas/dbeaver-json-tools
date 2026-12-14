@@ -96,8 +96,10 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             }
         });
         viewer.addSelectionChangedListener(e -> updateStatus());
-        status = new Label(root, SWT.NONE);
-        status.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+        status = new Label(root, SWT.WRAP);
+        GridData sd = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
+        sd.widthHint = 100; // wrap to the panel width instead of being cut off
+        status.setLayoutData(sd);
         controller.addListener(this);
         root.addListener(SWT.Dispose, e -> controller.removeListener(this));
         reload();
@@ -156,7 +158,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         }
         String s = f.apply(n);
         if (s == null) {
-            status.setText("Not available for this database or node");
+            say("Not available for this database or node");
             return;
         }
         Clipboard cb = new Clipboard(root.getDisplay());
@@ -165,7 +167,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         } finally {
             cb.dispose();
         }
-        status.setText("Copied: " + (s.length() > 120 ? s.substring(0, 120) + "..." : s));
+        say("Copied: " + (s.length() > 120 ? s.substring(0, 120) + "..." : s));
     }
 
     /** Short explanation and the next step; the parser's own wording stays in the tooltip. */
@@ -185,10 +187,24 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         return o instanceof JsonTree.Node n ? n : null;
     }
 
+    /** Status line: wraps to the panel width; the tooltip holds the full text (and a hint when given). */
+    private void say(String text) {
+        say(text, null);
+    }
+
+    private void say(String text, String hint) {
+        if (status.isDisposed()) {
+            return;
+        }
+        status.setText(text);
+        status.setToolTipText(hint == null ? (text.isEmpty() ? null : text) : text + "\n" + hint);
+        status.getParent().layout();
+    }
+
     private void updateStatus() {
         JsonTree.Node n = selected();
         if (n != null) {
-            status.setText(n.path.toJsonPath() + (dialect == null ? "" : "   " + dialect.name().toLowerCase()));
+            say(n.path.toJsonPath() + (dialect == null ? "" : "   " + dialect.name().toLowerCase()));
         }
     }
 
@@ -213,8 +229,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             hits = tree.find(q);
             hitAt = -1;
             if (hits.isEmpty()) {
-                status.setText("No matches");
-                status.setToolTipText(null);
+                say("No matches");
                 return;
             }
             Set<dev.jsontools.JsonPath> open = JsonTree.ancestorsOf(hits.subList(0, Math.min(hits.size(), 100))); // expanding every hit's path would build every row
@@ -226,9 +241,8 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             expand(tree.root(), JsonTree.ancestorsOf(List.of(hit)));
         }
         viewer.setSelection(new StructuredSelection(hit), true);
-        status.setText("Match " + (hitAt + 1) + " of " + hits.size() + "  " + hit.path.toJsonPath());
-        status.setToolTipText("Enter: next match");
-    }
+        say("Match " + (hitAt + 1) + " of " + hits.size() + "  " + hit.path.toJsonPath(), "Enter: next match");
+            }
 
     private void expand(JsonTree.Node n, Set<dev.jsontools.JsonPath> open) {
         if (open.contains(n.path)) {
@@ -246,7 +260,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             tree = null;
             resetFind();
             viewer.setInput(null);
-            status.setText("JSON Tools is switched off in Preferences > Platypus");
+            say("JSON Tools is switched off in Preferences > Platypus");
             return;
         }
         String text = null;
@@ -279,8 +293,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             resetFind();
             tree = null; // a stale tree would let Find select nodes that are no longer shown
             viewer.setInput(null);
-            status.setText(none);
-            status.setToolTipText(null);
+            say(none);
             return;
         }
         job = new Job("Parse JSON") {
@@ -305,11 +318,9 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
                         viewer.setInput(result == null ? null : new JsonTree.Node[] {result.root()});
                         if (result != null) {
                             viewer.expandToLevel(result.root().children.size() > CHUNK ? 1 : 2);
-                            status.setText("");
-                            status.setToolTipText(null);
+                            say("");
                         } else {
-                            status.setText(friendly(message));
-                            status.setToolTipText(message);
+                            say(friendly(message), message);
                         }
                     });
                 }
