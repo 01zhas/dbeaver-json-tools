@@ -30,7 +30,8 @@ public class JsonToolsTest {
         assertEquals("c->>'$.a.b[0]'", SqlDialect.MYSQL.extract("c", p, true));
         assertEquals("c->'$.a.b[0]'", SqlDialect.MYSQL.extract("c", p, false));
         assertEquals("json_extract(c, '$.a.b[0]')", SqlDialect.SQLITE.extract("c", p, true));
-        assertEquals("c:\"a\".\"b\"[0]", SqlDialect.SNOWFLAKE.extract("c", p, true));
+        assertEquals("c:\"a\".\"b\"[0]::string", SqlDialect.SNOWFLAKE.extract("c", p, true));
+        assertEquals("c:\"a\".\"b\"[0]", SqlDialect.SNOWFLAKE.extract("c", p, false));
         assertEquals("c", SqlDialect.MYSQL.extract("c", JsonPath.ROOT, false));
     }
 

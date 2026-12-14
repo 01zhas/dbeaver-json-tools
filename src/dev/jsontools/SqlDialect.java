@@ -38,7 +38,7 @@ public enum SqlDialect {
             case SQLITE:
                 return "json_extract(" + column + ", '" + escape(path.toDbPath()) + "')";
             default:
-                return snowflake(column, path);
+                return snowflake(column, path, scalar);
         }
     }
 
@@ -53,7 +53,7 @@ public enum SqlDialect {
         return sb.toString();
     }
 
-    private static String snowflake(String column, JsonPath path) {
+    private static String snowflake(String column, JsonPath path, boolean scalar) {
         StringBuilder sb = new StringBuilder(column).append(':');
         boolean first = true;
         for (Object s : path.segments()) {
@@ -67,7 +67,8 @@ public enum SqlDialect {
             }
             first = false;
         }
-        return sb.toString();
+        // A VARIANT scalar shows with JSON quotes and does not equal text; ::string gives the plain value.
+        return scalar ? sb.append("::string").toString() : sb.toString();
     }
 
     private static String escape(String s) {
