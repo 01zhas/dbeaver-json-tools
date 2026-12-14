@@ -25,7 +25,7 @@ DBeaver Community shows JSON only as text. JSON Tools adds a **JSON Tree** panel
 > [!NOTE]
 > **Not released yet.** Checked in DBeaver CE 26.2.4 on Linux with PostgreSQL-style, SQLite and Snowflake expressions. macOS, Windows and MySQL output are covered by unit tests only. See the [issues](https://github.com/01zhas/dbeaver-json-tools/issues) for known limits.
 
-<p align="center"><img src="docs/media/search-and-path.png" alt="JSON Tree panel next to the result grid: the filter 'sku' highlights the first match, the status line shows Match 1 of 2 and its path $.orders[0].sku" width="760"></p>
+<p align="center"><img src="docs/media/jt-search-copy.gif" alt="In DBeaver: the JSON Tree panel next to a result grid; typing sku in the filter jumps between the two matches and the status line shows Match 1 of 2 with its path; the Copy path menu then lists Copy Path, Copy Value, Copy as SQL Expression and Copy as WHERE Filter" width="760"></p>
 
 <p align="center"><img src="docs/media/copy-as-sql.png" alt="The Copy path menu offers Copy Path, Copy Value, Copy as SQL Expression and Copy as WHERE Filter" width="760"></p>
 
