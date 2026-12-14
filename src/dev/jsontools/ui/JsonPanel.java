@@ -69,6 +69,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         filter.setMessage("Find key or value, Enter");
         filter.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         filter.addListener(SWT.DefaultSelection, e -> find());
+        EditKeys.install(filter);
         copyBar();
         viewer = new TreeViewer(root, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE);
         viewer.getControl().setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));
