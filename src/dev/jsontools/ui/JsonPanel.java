@@ -19,7 +19,11 @@ import org.eclipse.swt.dnd.TextTransfer;
 import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
-import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.graphics.Rectangle;
+import org.eclipse.swt.widgets.Menu;
+import org.eclipse.swt.widgets.MenuItem;
+import org.eclipse.swt.widgets.ToolBar;
+import org.eclipse.swt.widgets.ToolItem;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
@@ -57,17 +61,23 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
     public Control createContents(IResultSetPresentation presentation, Composite parent) {
         controller = presentation.getController();
         root = new Composite(parent, SWT.NONE);
-        root.setLayout(new GridLayout(5, false));
+        GridLayout layout = new GridLayout(2, false);
+        layout.marginWidth = 4;
+        layout.marginHeight = 4;
+        root.setLayout(layout);
         filter = new Text(root, SWT.SEARCH | SWT.ICON_SEARCH | SWT.CANCEL);
         filter.setMessage("Find key or value, Enter");
         filter.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         filter.addListener(SWT.DefaultSelection, e -> find());
-        button("Copy path", () -> copy(n -> n.path.toJsonPath()));
-        button("Copy SQL", () -> copy(n -> dialect == null ? null : SqlDialect_extract(n)));
-        button("Copy WHERE", () -> copy(n -> dialect == null || !n.isScalar() ? null : SqlSnippets.where(dialect, column, n)));
-        button("Copy value", () -> copy(n -> n.isScalar() ? n.value : tree.pretty(n)));
+        copyBar();
         viewer = new TreeViewer(root, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE);
-        viewer.getControl().setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 5, 1));
+        viewer.getControl().setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));
+        viewer.getControl().setMenu(copyMenu(viewer.getControl()));
+        viewer.getControl().addListener(SWT.KeyDown, e -> {
+            if (e.keyCode == 'c' && (e.stateMask & SWT.MOD1) != 0) {
+                copy(n -> n.isScalar() ? n.value : tree.pretty(n));
+            }
+        });
         viewer.setContentProvider(new Content());
         viewer.setLabelProvider(new LabelProvider() {
             @Override
@@ -86,8 +96,10 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             }
         });
         viewer.addSelectionChangedListener(e -> updateStatus());
-        status = new Label(root, SWT.NONE);
-        status.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 5, 1));
+        status = new Label(root, SWT.WRAP);
+        GridData sd = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
+        sd.widthHint = 100; // wrap to the panel width instead of being cut off
+        status.setLayoutData(sd);
         controller.addListener(this);
         root.addListener(SWT.Dispose, e -> controller.removeListener(this));
         reload();
@@ -98,10 +110,45 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         return dialect.extract(column, n.path, n.isScalar());
     }
 
-    private void button(String text, Runnable r) {
-        Button b = new Button(root, SWT.PUSH);
-        b.setText(text);
-        b.addListener(SWT.Selection, e -> r.run());
+    /** One main action (copy the path of the selected node) and a drop-down with the other copy forms. */
+    private void copyBar() {
+        ToolBar bar = new ToolBar(root, SWT.FLAT);
+        ToolItem item = new ToolItem(bar, SWT.DROP_DOWN);
+        item.setText("Copy path");
+        item.setToolTipText("Copy the path of the selected node (arrow: more forms)");
+        Menu menu = copyMenu(bar);
+        bar.addListener(SWT.Dispose, e -> menu.dispose()); // a Menu(Control) hangs off the shell, not the toolbar
+        item.addListener(SWT.Selection, e -> {
+            if (e.detail == SWT.ARROW) {
+                Rectangle r = item.getBounds();
+                menu.setLocation(bar.toDisplay(r.x, r.y + r.height));
+                menu.setVisible(true);
+            } else {
+                copy(n -> n.path.toJsonPath());
+            }
+        });
+    }
+
+    private Menu copyMenu(Control parent) {
+        Menu m = new Menu(parent);
+        menuItem(m, "Copy Path", () -> copy(n -> n.path.toJsonPath()));
+        menuItem(m, "Copy Value", () -> copy(n -> n.isScalar() ? n.value : tree.pretty(n)));
+        new MenuItem(m, SWT.SEPARATOR);
+        MenuItem sql = menuItem(m, "Copy as SQL Expression", () -> copy(n -> dialect == null ? null : SqlDialect_extract(n)));
+        MenuItem where = menuItem(m, "Copy as WHERE Filter", () -> copy(n -> dialect == null || !n.isScalar() ? null : SqlSnippets.where(dialect, column, n)));
+        m.addListener(SWT.Show, e -> {
+            JsonTree.Node n = selected();
+            sql.setEnabled(n != null && dialect != null);
+            where.setEnabled(n != null && dialect != null && n.isScalar());
+        });
+        return m;
+    }
+
+    private static MenuItem menuItem(Menu m, String text, Runnable r) {
+        MenuItem mi = new MenuItem(m, SWT.PUSH);
+        mi.setText(text);
+        mi.addListener(SWT.Selection, e -> r.run());
+        return mi;
     }
 
     private void copy(java.util.function.Function<JsonTree.Node, String> f) {
@@ -111,7 +158,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         }
         String s = f.apply(n);
         if (s == null) {
-            status.setText("Not available for this database or node");
+            say("Not available for this database or node");
             return;
         }
         Clipboard cb = new Clipboard(root.getDisplay());
@@ -120,7 +167,19 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         } finally {
             cb.dispose();
         }
-        status.setText("Copied: " + (s.length() > 120 ? s.substring(0, 120) + "..." : s));
+        say("Copied: " + (s.length() > 120 ? s.substring(0, 120) + "..." : s));
+    }
+
+    /** Short explanation and the next step; the parser's own wording stays in the tooltip. */
+    static String friendly(String parserMessage) {
+        String m = parserMessage == null ? "" : parserMessage;
+        if (m.equals("empty")) {
+            return "The cell is empty";
+        }
+        if (m.startsWith("too large")) {
+            return "Too large to show";
+        }
+        return "The cell is not valid JSON";
     }
 
     private JsonTree.Node selected() {
@@ -128,27 +187,62 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         return o instanceof JsonTree.Node n ? n : null;
     }
 
+    /** Status line: wraps to the panel width; the tooltip holds the full text (and a hint when given). */
+    private void say(String text) {
+        say(text, null);
+    }
+
+    private void say(String text, String hint) {
+        if (status.isDisposed()) {
+            return;
+        }
+        status.setText(text);
+        status.setToolTipText(hint == null ? (text.isEmpty() ? null : text) : text + "\n" + hint);
+        status.getParent().layout();
+    }
+
     private void updateStatus() {
         JsonTree.Node n = selected();
         if (n != null) {
-            status.setText(n.path.toJsonPath() + (dialect == null ? "" : "   " + dialect.name().toLowerCase()));
+            say(n.path.toJsonPath() + (dialect == null ? "" : "   " + dialect.name().toLowerCase()));
         }
     }
 
+    private void resetFind() {
+        hits = List.of();
+        lastQuery = "";
+        hitAt = -1;
+    }
+
+    private String lastQuery = "";
+    private List<JsonTree.Node> hits = List.of();
+    private int hitAt = -1;
+
+    /** Enter finds the first match; Enter again with the same text goes to the next one, and wraps around. */
     private void find() {
         if (tree == null) {
             return;
         }
-        List<JsonTree.Node> hits = tree.find(filter.getText());
-        if (hits.isEmpty()) {
-            status.setText("No matches");
-            return;
+        String q = filter.getText();
+        if (!q.equals(lastQuery) || hits.isEmpty()) {
+            lastQuery = q;
+            hits = tree.find(q);
+            hitAt = -1;
+            if (hits.isEmpty()) {
+                say("No matches");
+                return;
+            }
+            Set<dev.jsontools.JsonPath> open = JsonTree.ancestorsOf(hits.subList(0, Math.min(hits.size(), 100))); // expanding every hit's path would build every row
+            expand(tree.root(), open);
         }
-        Set<dev.jsontools.JsonPath> open = JsonTree.ancestorsOf(hits.subList(0, Math.min(hits.size(), 100))); // expanding every hit's path would build every row
-        expand(tree.root(), open);
-        viewer.setSelection(new StructuredSelection(hits.get(0)), true);
-        status.setText(hits.size() + " match(es)");
-    }
+        hitAt = (hitAt + 1) % hits.size();
+        JsonTree.Node hit = hits.get(hitAt);
+        if (hitAt >= 100) {
+            expand(tree.root(), JsonTree.ancestorsOf(List.of(hit)));
+        }
+        viewer.setSelection(new StructuredSelection(hit), true);
+        say("Match " + (hitAt + 1) + " of " + hits.size() + "  " + hit.path.toJsonPath(), "Enter: next match");
+            }
 
     private void expand(JsonTree.Node n, Set<dev.jsontools.JsonPath> open) {
         if (open.contains(n.path)) {
@@ -164,11 +258,13 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         }
         if (!org.eclipse.core.runtime.preferences.InstanceScope.INSTANCE.getNode("dev.jsontools.dbeaver").getBoolean("enabled", true)) {
             tree = null;
+            resetFind();
             viewer.setInput(null);
-            status.setText("JSON Tools is switched off in Preferences > Platypus");
+            say("JSON Tools is switched off in Preferences > Platypus");
             return;
         }
         String text = null;
+        String none = "Select a JSON cell";
         try {
             IResultSetSelection sel = controller.getSelection();
             List<DBDAttributeBinding> attrs = sel == null ? List.of() : sel.getSelectedAttributes().stream().toList();
@@ -176,6 +272,9 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             if (!attrs.isEmpty() && row != null) {
                 DBDAttributeBinding b = attrs.get(0);
                 Object v = controller.getModel().getCellValue(b, row);
+                if (v == null) {
+                    none = "The cell is NULL";
+                }
                 text = v == null ? null : b.getValueHandler().getValueDisplayString(b, v, DBDDisplayFormat.NATIVE);
                 DBCExecutionContext ctx = controller.getExecutionContext();
                 DBPDataSource ds = ctx == null ? null : ctx.getDataSource();
@@ -191,9 +290,10 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             job.cancel();
         }
         if (json == null) {
+            resetFind();
             tree = null; // a stale tree would let Find select nodes that are no longer shown
             viewer.setInput(null);
-            status.setText("Select a JSON cell");
+            say(none);
             return;
         }
         job = new Job("Parse JSON") {
@@ -214,12 +314,13 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
                             return;
                         }
                         tree = result;
+                        resetFind();
                         viewer.setInput(result == null ? null : new JsonTree.Node[] {result.root()});
                         if (result != null) {
                             viewer.expandToLevel(result.root().children.size() > CHUNK ? 1 : 2);
-                            status.setText("");
+                            say("");
                         } else {
-                            status.setText("Not JSON: " + message);
+                            say(friendly(message), message);
                         }
                     });
                 }
@@ -312,7 +413,11 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
     @Override public void setFocus() { viewer.getControl().setFocus(); }
     @Override public void refresh(boolean force) { reload(); }
     @Override public boolean needsSeparator() { return false; }
-    @Override public void contributeActions(IContributionManager manager) { }
+    @Override public void contributeActions(IContributionManager manager) {
+        manager.add(new org.eclipse.jface.action.Action("Report issue...") {
+            @Override public void run() { ReportIssue.open(); }
+        });
+    }
     @Override public void handleResultSetLoad() { reload(); }
     @Override public void handleResultSetChange() { }
     @Override public void handleResultSetSelectionChange(SelectionChangedEvent event) { reload(); }
