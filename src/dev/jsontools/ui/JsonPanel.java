@@ -413,7 +413,11 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
     @Override public void setFocus() { viewer.getControl().setFocus(); }
     @Override public void refresh(boolean force) { reload(); }
     @Override public boolean needsSeparator() { return false; }
-    @Override public void contributeActions(IContributionManager manager) { }
+    @Override public void contributeActions(IContributionManager manager) {
+        manager.add(new org.eclipse.jface.action.Action("Report issue...") {
+            @Override public void run() { ReportIssue.open(); }
+        });
+    }
     @Override public void handleResultSetLoad() { reload(); }
     @Override public void handleResultSetChange() { }
     @Override public void handleResultSetSelectionChange(SelectionChangedEvent event) { reload(); }
