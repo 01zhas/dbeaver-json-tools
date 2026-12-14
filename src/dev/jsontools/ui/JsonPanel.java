@@ -62,6 +62,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         filter.setMessage("Find key or value, Enter");
         filter.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         filter.addListener(SWT.DefaultSelection, e -> find());
+        EditKeys.install(filter);
         button("Copy path", () -> copy(n -> n.path.toJsonPath()));
         button("Copy SQL", () -> copy(n -> dialect == null ? null : SqlDialect_extract(n)));
         button("Copy WHERE", () -> copy(n -> dialect == null || !n.isScalar() ? null : SqlSnippets.where(dialect, column, n)));
