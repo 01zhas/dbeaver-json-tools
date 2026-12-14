@@ -192,19 +192,42 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         }
     }
 
+    private void resetFind() {
+        hits = List.of();
+        lastQuery = "";
+        hitAt = -1;
+    }
+
+    private String lastQuery = "";
+    private List<JsonTree.Node> hits = List.of();
+    private int hitAt = -1;
+
+    /** Enter finds the first match; Enter again with the same text goes to the next one, and wraps around. */
     private void find() {
         if (tree == null) {
             return;
         }
-        List<JsonTree.Node> hits = tree.find(filter.getText());
-        if (hits.isEmpty()) {
-            status.setText("No matches");
-            return;
+        String q = filter.getText();
+        if (!q.equals(lastQuery) || hits.isEmpty()) {
+            lastQuery = q;
+            hits = tree.find(q);
+            hitAt = -1;
+            if (hits.isEmpty()) {
+                status.setText("No matches");
+                status.setToolTipText(null);
+                return;
+            }
+            Set<dev.jsontools.JsonPath> open = JsonTree.ancestorsOf(hits.subList(0, Math.min(hits.size(), 100))); // expanding every hit's path would build every row
+            expand(tree.root(), open);
         }
-        Set<dev.jsontools.JsonPath> open = JsonTree.ancestorsOf(hits.subList(0, Math.min(hits.size(), 100))); // expanding every hit's path would build every row
-        expand(tree.root(), open);
-        viewer.setSelection(new StructuredSelection(hits.get(0)), true);
-        status.setText(hits.size() + " match(es)");
+        hitAt = (hitAt + 1) % hits.size();
+        JsonTree.Node hit = hits.get(hitAt);
+        if (hitAt >= 100) {
+            expand(tree.root(), JsonTree.ancestorsOf(List.of(hit)));
+        }
+        viewer.setSelection(new StructuredSelection(hit), true);
+        status.setText("Match " + (hitAt + 1) + " of " + hits.size() + "  " + hit.path.toJsonPath());
+        status.setToolTipText("Enter: next match");
     }
 
     private void expand(JsonTree.Node n, Set<dev.jsontools.JsonPath> open) {
@@ -221,6 +244,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
         }
         if (!org.eclipse.core.runtime.preferences.InstanceScope.INSTANCE.getNode("dev.jsontools.dbeaver").getBoolean("enabled", true)) {
             tree = null;
+            resetFind();
             viewer.setInput(null);
             status.setText("JSON Tools is switched off in Preferences > Platypus");
             return;
@@ -252,6 +276,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
             job.cancel();
         }
         if (json == null) {
+            resetFind();
             tree = null; // a stale tree would let Find select nodes that are no longer shown
             viewer.setInput(null);
             status.setText(none);
@@ -276,6 +301,7 @@ public class JsonPanel implements IResultSetPanel, IResultSetListener {
                             return;
                         }
                         tree = result;
+                        resetFind();
                         viewer.setInput(result == null ? null : new JsonTree.Node[] {result.root()});
                         if (result != null) {
                             viewer.expandToLevel(result.root().children.size() > CHUNK ? 1 : 2);
