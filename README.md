@@ -1,12 +1,22 @@
-<h1 align="center">JSON Tools for DBeaver</h1>
+<p align="center"><img src="docs/media/json-tools-mark.svg" width="88" height="88" alt=""></p>
 
-<p align="center">Open a JSON cell as a tree, find a key or value, copy the path as a ready SQL expression.</p>
+<h1 align="center">JSON Tools</h1>
+
+<p align="center"><strong>Open a JSON cell as a tree, find a key or value, copy the path as a ready SQL expression.</strong></p>
+
+<p align="center">
+  <img alt="Status: not released yet" src="https://img.shields.io/badge/status-not%20released%20yet-orange?style=flat-square"> 
+  <a href="#compatibility"><img alt="DBeaver CE 26.2" src="https://img.shields.io/badge/DBeaver%20CE-26.2-2E8B74?style=flat-square"></a> 
+  <a href="#compatibility"><img alt="Java 21+" src="https://img.shields.io/badge/Java-21%2B-0969da?style=flat-square"></a> 
+  <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square"></a> 
+  <a href="https://github.com/01zhas/dbeaver-json-tools/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/01zhas/dbeaver-json-tools?style=flat-square"></a>
+</p>
 
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#sql-for-your-database">SQL</a> ·
-  <a href="#build-and-test">Build and test</a> ·
+  <a href="#build-and-test">Build</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -14,6 +24,11 @@ DBeaver Community shows JSON only as text. JSON Tools adds a **JSON Tree** panel
 
 > [!NOTE]
 > **Not released yet.** Checked in DBeaver CE 26.2.4 on Linux with PostgreSQL-style, SQLite and Snowflake expressions. macOS, Windows and MySQL output are covered by unit tests only. See the [issues](https://github.com/01zhas/dbeaver-json-tools/issues) for known limits.
+
+<p align="center"><img src="docs/media/search-and-path.png" alt="JSON Tree panel next to the result grid: the filter 'sku' highlights the first match, the status line shows Match 1 of 2 and its path $.orders[0].sku" width="760"></p>
+
+<p align="center"><img src="docs/media/copy-as-sql.png" alt="The Copy path menu offers Copy Path, Copy Value, Copy as SQL Expression and Copy as WHERE Filter" width="760"></p>
+
 
 ## Install
 
@@ -64,6 +79,21 @@ bash build.sh package     # p2 repository ZIP; needs DBEAVER_DIR or DBEAVER_PLUG
 ```
 
 `JsonPath`, `JsonTree`, `JsonQuery`, `SqlDialect` and `SqlSnippets` have no SWT dependency and are unit tested.
+
+## The DBeaver plug-in suite
+
+Six plug-ins by the same author. Each installs and updates on its own; [Platypus](https://github.com/01zhas/dbeaver-platypus) installs them together.
+
+<p align="center"><img src="docs/media/suite.png" alt="Marks of the six plug-ins: SQL Ghost Text, Data Profiler, Workspace Tabs, Multi-Caret, JSON Tools, Platypus" width="900"></p>
+
+| Plug-in | What it adds |
+|---|---|
+| **[SQL Ghost Text](https://github.com/01zhas/dbeaver-sql-autocomplete)** | Finishes the SQL statement you were about to write |
+| **[Data Profiler](https://github.com/01zhas/dbeaver-data-profiler)** | Profile columns and chart results |
+| **[Workspace Tabs](https://github.com/01zhas/dbeaver-workspace-tabs)** | Folders, search and preview for open editors |
+| **[Multi-Caret](https://github.com/01zhas/dbeaver-multi-caret)** | Many carets and one-step SQL wrapping |
+| **JSON Tools** (this plug-in) | JSON tree, search and copy path as SQL |
+| **[Platypus](https://github.com/01zhas/dbeaver-platypus)** | One install for the whole suite |
 
 ## Documentation
 
