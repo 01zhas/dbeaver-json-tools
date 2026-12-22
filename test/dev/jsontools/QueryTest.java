@@ -56,6 +56,7 @@ public class QueryTest {
     public void sqlSnippets() {
         JsonTree.Node id = JsonQuery.select(T, "$.items[1].sub.price").get(0);
         assertEquals("t.c->'items'->1->'sub'->>'price' = '9'", SqlSnippets.where(SqlDialect.POSTGRES, "t.c", id));
+        assertEquals("JSON_UNQUOTE(JSON_EXTRACT(c, '$.items[1].sub.price')) AS items_1_sub_price", SqlSnippets.selectColumn(SqlDialect.MARIADB, "c", id));
         assertEquals("c->>'$.items[1].sub.price' AS items_1_sub_price", SqlSnippets.selectColumn(SqlDialect.MYSQL, "c", id));
         JsonTree.Node nul = JsonQuery.select(T, "$['x y']").get(0);
         assertEquals("json_extract(c, '$.\"x y\"') IS NULL", SqlSnippets.where(SqlDialect.SQLITE, "c", nul));
@@ -67,7 +68,8 @@ public class QueryTest {
     @Test
     public void dialectByName() {
         assertEquals(SqlDialect.POSTGRES, SqlDialect.fromName("PostgreSQL"));
-        assertEquals(SqlDialect.MYSQL, SqlDialect.fromName("MariaDB"));
+        assertEquals(SqlDialect.MARIADB, SqlDialect.fromName("MariaDB"));
+        assertEquals(SqlDialect.MYSQL, SqlDialect.fromName("MySQL"));
         assertEquals(null, SqlDialect.fromName("Oracle"));
         assertEquals(null, SqlDialect.fromName(null));
     }

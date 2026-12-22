@@ -2,7 +2,7 @@ package dev.jsontools;
 
 /** Builds a SQL expression that extracts the node at a path from a JSON column. */
 public enum SqlDialect {
-    POSTGRES, MYSQL, SQLITE, SNOWFLAKE;
+    POSTGRES, MYSQL, MARIADB, SQLITE, SNOWFLAKE;
 
     /** Maps a DBeaver SQL dialect name ("PostgreSQL", "MySQL", ...) to a dialect, or null if not supported. */
     public static SqlDialect fromName(String name) {
@@ -13,7 +13,10 @@ public enum SqlDialect {
         if (n.contains("postgres") || n.contains("greenplum")) {
             return POSTGRES;
         }
-        if (n.contains("mysql") || n.contains("mariadb")) {
+        if (n.contains("mariadb")) {
+            return MARIADB; // no -> / ->> operators in MariaDB
+        }
+        if (n.contains("mysql")) {
             return MYSQL;
         }
         if (n.contains("sqlite")) {
@@ -35,6 +38,10 @@ public enum SqlDialect {
                 return postgres(column, path, scalar);
             case MYSQL:
                 return (scalar ? column + "->>" : column + "->") + "'" + escape(path.toDbPath()) + "'";
+            case MARIADB: {
+                String get = "JSON_EXTRACT(" + column + ", '" + escape(path.toDbPath()) + "')";
+                return scalar ? "JSON_UNQUOTE(" + get + ")" : get;
+            }
             case SQLITE:
                 return "json_extract(" + column + ", '" + escape(path.toDbPath()) + "')";
             default:
